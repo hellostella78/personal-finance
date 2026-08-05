@@ -1,0 +1,924 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Stella · Spending Dashboard</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+<style>
+:root {
+  --bg: #f8f6f2;
+  --card: #ffffff;
+  --border: #e8e2d8;
+  --text: #1a1410;
+  --muted: #6b6258;
+  --green: #1D9E75;
+  --red: #E24B4A;
+  --orange: #BA7517;
+  --blue: #185FA5;
+  --purple: #533AB7;
+  --accent: #c8935a;
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body { font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif; background:var(--bg); color:var(--text); font-size:14px; }
+.header { background:var(--card); border-bottom:1px solid var(--border); padding:20px 24px; display:flex; justify-content:space-between; align-items:center; position:sticky; top:0; z-index:10; }
+.header h1 { font-size:16px; font-weight:600; letter-spacing:0.02em; }
+.header p { font-size:12px; color:var(--muted); margin-top:2px; }
+.tabs { display:flex; gap:4px; padding:16px 24px 0; border-bottom:1px solid var(--border); background:var(--card); overflow-x:auto; }
+.tab { padding:8px 16px; font-size:13px; border:none; background:none; color:var(--muted); cursor:pointer; border-bottom:2px solid transparent; white-space:nowrap; transition:all 0.15s; }
+.tab.active { color:var(--text); border-bottom-color:var(--text); font-weight:500; }
+.content { padding:24px; max-width:1100px; margin:0 auto; }
+.grid2 { display:grid; grid-template-columns:repeat(2,1fr); gap:16px; margin-bottom:20px; }
+.grid3 { display:grid; grid-template-columns:repeat(3,1fr); gap:16px; margin-bottom:20px; }
+.grid4 { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin-bottom:20px; }
+.card { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:18px; }
+.card h3 { font-size:11px; font-weight:600; color:var(--muted); letter-spacing:0.08em; text-transform:uppercase; margin-bottom:10px; }
+.big-num { font-size:26px; font-weight:600; }
+.sub { font-size:12px; color:var(--muted); margin-top:3px; }
+.badge { display:inline-block; padding:2px 8px; border-radius:8px; font-size:11px; font-weight:500; }
+.badge-g { background:rgba(29,158,117,0.1); color:#0F6E56; }
+.badge-r { background:rgba(226,75,74,0.1); color:#A32D2D; }
+.badge-y { background:rgba(186,117,23,0.1); color:#854F0B; }
+.badge-b { background:rgba(24,95,165,0.1); color:#185FA5; }
+.row-item { display:flex; justify-content:space-between; align-items:center; padding:8px 0; border-bottom:1px solid #f0ece6; font-size:13px; }
+.row-item:last-child { border-bottom:none; }
+.row-label { color:var(--muted); display:flex; align-items:center; gap:8px; }
+.dot { width:9px; height:9px; border-radius:50%; flex-shrink:0; }
+.row-val { font-weight:500; }
+.bar-wrap { display:flex; align-items:center; gap:10px; margin-bottom:10px; }
+.bar-label { min-width:130px; font-size:12px; color:var(--muted); }
+.bar-track { flex:1; height:10px; background:#f0ece6; border-radius:5px; overflow:hidden; }
+.bar-fill { height:100%; border-radius:5px; transition:width 0.4s; }
+.bar-amt { min-width:70px; text-align:right; font-size:12px; font-weight:500; }
+.alert { padding:14px 16px; border-radius:10px; font-size:13px; line-height:1.6; margin-bottom:16px; }
+.alert-r { background:rgba(226,75,74,0.06); border-left:3px solid var(--red); }
+.alert-y { background:rgba(186,117,23,0.06); border-left:3px solid var(--orange); }
+.alert-g { background:rgba(29,158,117,0.06); border-left:3px solid var(--green); }
+.alert-b { background:rgba(24,95,165,0.06); border-left:3px solid var(--blue); }
+.two-col { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+.insight-row { display:flex; gap:10px; padding:10px 0; border-bottom:1px solid #f0ece6; align-items:flex-start; }
+.insight-row:last-child { border-bottom:none; }
+.insight-icon { font-size:16px; flex-shrink:0; margin-top:1px; }
+.insight-body { flex:1; }
+.insight-title { font-size:13px; font-weight:500; margin-bottom:2px; }
+.insight-desc { font-size:12px; color:var(--muted); line-height:1.5; }
+.chart-container { position:relative; height:260px; }
+.panel { display:none; }
+.panel.active { display:block; }
+table { width:100%; border-collapse:collapse; font-size:12px; }
+th { text-align:left; padding:8px 10px; color:var(--muted); font-weight:500; border-bottom:1px solid var(--border); font-size:11px; letter-spacing:0.05em; text-transform:uppercase; }
+td { padding:8px 10px; border-bottom:1px solid #f0ece6; }
+td:last-child { text-align:right; }
+tr:last-child td { border-bottom:none; }
+.up { color:var(--red); } .dn { color:var(--green); } .neu { color:var(--muted); }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div>
+    <h1>Stella · Spending Dashboard</h1>
+    <p>Chase Sapphire Preferred · 2025 Full Year + 2026 YTD (Jan–Jul 25)</p>
+  </div>
+  <div style="text-align:right">
+    <div style="font-size:12px;color:var(--muted)">Rent excluded (manual transfer)</div>
+    <div style="font-size:12px;color:var(--muted)">Generated Jul 25, 2026</div>
+  </div>
+</div>
+
+<div class="tabs">
+  <button class="tab active" onclick="showTab('overview')">Overview</button>
+  <button class="tab" onclick="showTab('categories')">Categories</button>
+  <button class="tab" onclick="showTab('savings')">Savings Opportunities</button>
+  <button class="tab" onclick="showTab('networth')">Net Worth & Budget</button>
+  <button class="tab" onclick="showTab('investments')">Investment Plan</button>
+</div>
+
+<!-- OVERVIEW -->
+<div class="panel active" id="panel-overview">
+<div class="content">
+  <div class="grid4">
+    <div class="card">
+      <h3>2025 Total Spend</h3>
+      <div class="big-num">$22,844</div>
+      <div class="sub">$1,904/month avg</div>
+    </div>
+    <div class="card">
+      <h3>2026 YTD (6.8mo)</h3>
+      <div class="big-num">$14,552</div>
+      <div class="sub">$2,139/month avg <span class="badge badge-r">+12% YoY</span></div>
+    </div>
+    <div class="card">
+      <h3>2026 Annualized</h3>
+      <div class="big-num" style="color:var(--orange)">$25,674</div>
+      <div class="sub">Pace if trend continues</div>
+    </div>
+    <div class="card">
+      <h3>Biggest Category</h3>
+      <div class="big-num" style="color:var(--red)">Shopping</div>
+      <div class="sub">$860/mo in 2026 (+82% YoY)</div>
+    </div>
+  </div>
+
+  <div class="grid2">
+    <div class="card">
+      <h3>2025 Spending Breakdown</h3>
+      <div class="chart-container"><canvas id="chart2025"></canvas></div>
+    </div>
+    <div class="card">
+      <h3>2026 YTD Breakdown</h3>
+      <div class="chart-container"><canvas id="chart2026"></canvas></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>Year-over-Year Category Comparison (Monthly Avg)</h3>
+    <div class="chart-container" style="height:300px"><canvas id="chartYoY"></canvas></div>
+  </div>
+</div>
+</div>
+
+<!-- CATEGORIES -->
+<div class="panel" id="panel-categories">
+<div class="content">
+  <div class="alert alert-y">
+    <strong>Note:</strong> These figures are Chase card spend only. Rent ($2,100/mo), 401k ($1,000/mo), and some cash/Venmo transactions not included.
+  </div>
+
+  <div class="card" style="margin-bottom:16px">
+    <h3>Category Detail · Monthly Average</h3>
+    <table>
+      <thead><tr><th>Category</th><th>2025/mo</th><th>2026/mo</th><th>Change</th><th>% of Spend</th></tr></thead>
+      <tbody>
+        <tr><td><span style="color:var(--red)">🛍️ Shopping</span></td><td>$473</td><td>$860</td><td class="up">▲82%</td><td><span class="badge badge-r">Top drain</span></td></tr>
+        <tr><td><span style="color:var(--orange)">🍜 Food & Drink</span></td><td>$468</td><td>$476</td><td class="neu">→ flat</td><td><span class="badge badge-y">High, consistent</span></td></tr>
+        <tr><td><span style="color:var(--blue)">✈️ Travel</span></td><td>$436</td><td>$171</td><td class="dn">▼61%</td><td><span class="badge badge-g">Intentional</span></td></tr>
+        <tr><td>🛒 Groceries</td><td>$202</td><td>$213</td><td class="neu">→ flat</td><td><span class="badge badge-g">Reasonable</span></td></tr>
+        <tr><td><span style="color:var(--orange)">💪 Health & Wellness</span></td><td>$65</td><td>$191</td><td class="up">▲194%</td><td><span class="badge badge-y">New ClassPass</span></td></tr>
+        <tr><td>📱 Bills & Utilities</td><td>$72</td><td>$49</td><td class="dn">▼32%</td><td><span class="badge badge-g">Good (AT&T dropped)</span></td></tr>
+        <tr><td>🎭 Entertainment</td><td>$80</td><td>$30</td><td class="dn">▼63%</td><td><span class="badge badge-g">Down a lot</span></td></tr>
+        <tr><td>💅 Personal</td><td>$60</td><td>$51</td><td class="dn">▼15%</td><td><span class="badge badge-g">Slightly down</span></td></tr>
+        <tr><td>🏠 Home</td><td>$3</td><td>$77</td><td class="up">▲big</td><td><span class="badge badge-y">One-time (IKEA, movers)</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="grid2">
+    <div class="card">
+      <h3>🛍️ Shopping Deep Dive (2026 — $5,851 in 6.8mo)</h3>
+      <div class="insight-row">
+        <span class="insight-icon">📦</span>
+        <div class="insight-body">
+          <div class="insight-title">Amazon — ~$2,500+</div>
+          <div class="insight-desc">Multiple $200-$1,700 orders. One $1,703 purchase in July stands out (new PC components?)</div>
+        </div>
+      </div>
+      <div class="insight-row">
+        <span class="insight-icon">🍎</span>
+        <div class="insight-body">
+          <div class="insight-title">Apple — ~$400</div>
+          <div class="insight-desc">Apple Store $98, Apple.com/Bill recurring, subscriptions. Apple Store purchase in April.</div>
+        </div>
+      </div>
+      <div class="insight-row">
+        <span class="insight-icon">👗</span>
+        <div class="insight-body">
+          <div class="insight-title">Fashion — ~$900+</div>
+          <div class="insight-desc">Lululemon $196+$80, Brandy Melville $39+$27+$75, Urban Outfitters $63+$33, Free People $54</div>
+        </div>
+      </div>
+      <div class="insight-row">
+        <span class="insight-icon">🌏</span>
+        <div class="insight-body">
+          <div class="insight-title">Travel shopping — ~$600</div>
+          <div class="insight-desc">Korea (CJ Olive Young $127+$13+$26, Coex $50, Jara $62) + Thailand + Philippines purchases</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>🍜 Food & Drink Pattern (Consistent ~$470/mo)</h3>
+      <div class="insight-row">
+        <span class="insight-icon">☕</span>
+        <div class="insight-body">
+          <div class="insight-title">Coffee — ~$50-70/mo</div>
+          <div class="insight-desc">Starbucks ($10-20 each), Paris Baguette, Blue Bottle, various specialty cafes. Frequent.</div>
+        </div>
+      </div>
+      <div class="insight-row">
+        <span class="insight-icon">🍣</span>
+        <div class="insight-body">
+          <div class="insight-title">Sit-down dining — ~$200-250/mo</div>
+          <div class="insight-desc">Korean BBQ $110-130, sushi $90-135, upscale spots $79-126. Often group dining.</div>
+        </div>
+      </div>
+      <div class="insight-row">
+        <span class="insight-icon">📱</span>
+        <div class="insight-body">
+          <div class="insight-title">Delivery (UberEats/DoorDash) — ~$80-100/mo</div>
+          <div class="insight-desc">Multiple $20-95 orders per month. Often $30-95 per order. High markup vs cooking.</div>
+        </div>
+      </div>
+      <div class="insight-row">
+        <span class="insight-icon">🛒</span>
+        <div class="insight-body">
+          <div class="insight-title">Groceries separate — $213/mo</div>
+          <div class="insight-desc">H Mart, Marianos, Trader Joe's, Whole Foods. Actually healthy split considering food spend.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>💪 Health & Wellness Jump in 2026 ($191/mo vs $65/mo in 2025)</h3>
+    <div class="two-col">
+      <div>
+        <div class="insight-row">
+          <span class="insight-icon">🏃</span>
+          <div class="insight-body">
+            <div class="insight-title">ClassPass — $199/month (new May 2026)</div>
+            <div class="insight-desc">Just started. SolidCore $97 also appeared. Running + fitness alignment post-injury.</div>
+          </div>
+        </div>
+        <div class="insight-row">
+          <span class="insight-icon">💊</span>
+          <div class="insight-body">
+            <div class="insight-title">Pharmacy / Medical — ~$50-100/mo</div>
+            <div class="insight-desc">Walgreens, Apotheco, Illinois Retina, Michigan Ave Immediat, Drsays LLC, Fleet Feet $277</div>
+          </div>
+        </div>
+      </div>
+      <div>
+        <div class="insight-row">
+          <span class="insight-icon">💅</span>
+          <div class="insight-body">
+            <div class="insight-title">Nails — $67-138 per visit</div>
+            <div class="insight-desc">Elegant Nails on Wells ($138, $67) — every 2-3 months. Manageable.</div>
+          </div>
+        </div>
+        <div class="insight-row">
+          <span class="insight-icon">🚶</span>
+          <div class="insight-body">
+            <div class="insight-title">Solidcore $97 (one-time)</div>
+            <div class="insight-desc">Tried once in 2026. ClassPass $199 likely covers this going forward.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- SAVINGS OPPORTUNITIES -->
+<div class="panel" id="panel-savings">
+<div class="content">
+  <div class="alert alert-b">
+    <strong>Total monthly savings potential: $500–$900/month</strong> — This gets redirected to investments and accelerates the $100k portfolio goal significantly.
+  </div>
+
+  <div class="card" style="margin-bottom:16px">
+    <h3>Savings Opportunities · Ranked by Impact</h3>
+    <div class="bar-wrap">
+      <span class="bar-label">🛍️ Shopping</span>
+      <div class="bar-track"><div class="bar-fill" style="width:100%;background:var(--red)"></div></div>
+      <span class="bar-amt" style="color:var(--red)">$400/mo savings</span>
+    </div>
+    <div class="bar-wrap">
+      <span class="bar-label">🍜 Food delivery</span>
+      <div class="bar-track"><div class="bar-fill" style="width:50%;background:var(--orange)"></div></div>
+      <span class="bar-amt" style="color:var(--orange)">$100-150/mo</span>
+    </div>
+    <div class="bar-wrap">
+      <span class="bar-label">💪 ClassPass</span>
+      <div class="bar-track"><div class="bar-fill" style="width:40%;background:var(--orange)"></div></div>
+      <span class="bar-amt" style="color:var(--orange)">$0-199/mo</span>
+    </div>
+    <div class="bar-wrap">
+      <span class="bar-label">☕ Coffee</span>
+      <div class="bar-track"><div class="bar-fill" style="width:20%;background:#c8935a"></div></div>
+      <span class="bar-amt" style="color:#c8935a">$30-50/mo</span>
+    </div>
+    <div class="bar-wrap">
+      <span class="bar-label">🚗 Lyft/Uber</span>
+      <div class="bar-track"><div class="bar-fill" style="width:15%;background:#888"></div></div>
+      <span class="bar-amt" style="color:#888">$30-50/mo</span>
+    </div>
+  </div>
+
+  <div class="grid2">
+    <div class="card">
+      <h3>🛍️ Shopping — Cut to $400/mo (save $460/mo)</h3>
+      <div class="insight-row">
+        <span class="insight-icon">⚠️</span>
+        <div class="insight-body">
+          <div class="insight-title">Current pace: $860/month in 2026</div>
+          <div class="insight-desc">This is by far the biggest category and the biggest opportunity. 2025 was $473/mo — already high.</div>
+        </div>
+      </div>
+      <div class="insight-row">
+        <span class="insight-icon">✂️</span>
+        <div class="insight-body">
+          <div class="insight-title">What to cut: impulse Amazon orders</div>
+          <div class="insight-desc">$1,703 + $396 + $282 + $207 Amazon orders in a few months. 48-hour rule before buying.</div>
+        </div>
+      </div>
+      <div class="insight-row">
+        <span class="insight-icon">✂️</span>
+        <div class="insight-body">
+          <div class="insight-title">Travel shopping already in travel budget</div>
+          <div class="insight-desc">Korea/Thailand/Philippines shopping is vacation spending — should come from travel fund, not monthly budget.</div>
+        </div>
+      </div>
+      <div class="insight-row">
+        <span class="insight-icon">💡</span>
+        <div class="insight-body">
+          <div class="insight-title">Target: $400/month budget</div>
+          <div class="insight-desc">Realistic for a style-conscious person. Saves $460/mo = $5,520/year.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>🍜 Food — Reduce delivery (save $100-150/mo)</h3>
+      <div class="insight-row">
+        <span class="insight-icon">📱</span>
+        <div class="insight-body">
+          <div class="insight-title">DoorDash/UberEats: $80-100/month</div>
+          <div class="insight-desc">Multiple $20-95 orders. At 30% markup + fees + tips, paying $30 for $20 of food.</div>
+        </div>
+      </div>
+      <div class="insight-row">
+        <span class="insight-icon">💡</span>
+        <div class="insight-body">
+          <div class="insight-title">Limit to 2x/month instead of weekly+</div>
+          <div class="insight-desc">Saves ~$60-80/month. The new studio has a kitchen — cooking 1 extra day/week matters.</div>
+        </div>
+      </div>
+      <div class="insight-row">
+        <span class="insight-icon">☕</span>
+        <div class="insight-body">
+          <div class="insight-title">Coffee: $50-70/month</div>
+          <div class="insight-desc">Starbucks $10-20 per visit, specialty cafes. Making coffee at home 3 days/week = $30/mo savings.</div>
+        </div>
+      </div>
+      <div class="insight-row">
+        <span class="insight-icon">✅</span>
+        <div class="insight-body">
+          <div class="insight-title">Dining out is social — don't cut, just manage</div>
+          <div class="insight-desc">Korean BBQ, sushi, nice dinners are intentional. Keep $250-300/mo for sit-down dining.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid2">
+    <div class="card">
+      <h3>💪 ClassPass $199/mo — Worth it?</h3>
+      <div class="insight-row">
+        <span class="insight-icon">🤔</span>
+        <div class="insight-body">
+          <div class="insight-title">Just started May 2026 — monitor for 3 months</div>
+          <div class="insight-desc">ClassPass is worth it IF you use 8+ classes/month. At that rate it beats paying per class.</div>
+        </div>
+      </div>
+      <div class="insight-row">
+        <span class="insight-icon">🏃</span>
+        <div class="insight-body">
+          <div class="insight-title">Already a runner + gym access at building</div>
+          <div class="insight-desc">If new apartment has gym, ClassPass might be overkill unless doing pilates/yoga specifically.</div>
+        </div>
+      </div>
+      <div class="insight-row">
+        <span class="insight-icon">💡</span>
+        <div class="insight-body">
+          <div class="insight-title">Alternative: drop to $59/mo plan (10 credits)</div>
+          <div class="insight-desc">Use for 2-3 specialty classes/month. Saves $140/mo if you can't fill 8+ classes consistently.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>📊 If You Hit Savings Targets</h3>
+      <div class="row-item"><span class="row-label">Current monthly card spend</span><span class="row-val" style="color:var(--red)">$2,139</span></div>
+      <div class="row-item"><span class="row-label">Shopping cut (-$460)</span><span class="row-val dn">-$460</span></div>
+      <div class="row-item"><span class="row-label">Food delivery cut (-$100)</span><span class="row-val dn">-$100</span></div>
+      <div class="row-item"><span class="row-label">Coffee cut (-$35)</span><span class="row-val dn">-$35</span></div>
+      <div class="row-item" style="border-top:1px solid var(--border);margin-top:4px;padding-top:8px;"><span style="font-weight:600">Target monthly card spend</span><span style="font-weight:600;color:var(--green)">$1,544</span></div>
+      <div style="margin-top:12px;padding:10px;background:#f8f6f2;border-radius:8px;font-size:12px;color:var(--muted);">
+        That's <strong style="color:var(--text)">$595/month freed up</strong> = $7,140/year extra to invest. At 10% annual return over 5 years → additional $43,000 in portfolio.
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- NET WORTH & BUDGET -->
+<div class="panel" id="panel-networth">
+<div class="content">
+  <div class="alert alert-g">
+    <strong>From your BoA screenshot + Fidelity portfolio</strong> — Confirmed net worth snapshot as of July 25, 2026.
+  </div>
+
+  <div class="grid4">
+    <div class="card">
+      <h3>Checking (BoA 8155)</h3>
+      <div class="big-num">$3,555</div>
+      <div class="sub">Operating account</div>
+    </div>
+    <div class="card">
+      <h3>Savings (BoA 1274)</h3>
+      <div class="big-num">$34,549</div>
+      <div class="sub">~8.1mo emergency fund ✅</div>
+    </div>
+    <div class="card">
+      <h3>401k (BoA Plan)</h3>
+      <div class="big-num" style="color:var(--green)">$62,724</div>
+      <div class="sub">6% Trad + 4% Roth</div>
+    </div>
+    <div class="card">
+      <h3>Equity & LT Cash (BoA)</h3>
+      <div class="big-num">$14,055</div>
+      <div class="sub">BoA equity / RSU plan</div>
+    </div>
+  </div>
+
+  <div class="grid2">
+    <div class="card">
+      <h3>Total Confirmed Net Worth</h3>
+      <div class="row-item"><span class="row-label"><span style="background:#378ADD;width:9px;height:9px;border-radius:50%;display:inline-block;margin-right:6px;"></span>Checking (BoA)</span><span class="row-val">$3,555</span></div>
+      <div class="row-item"><span class="row-label"><span style="background:#1D9E75;width:9px;height:9px;border-radius:50%;display:inline-block;margin-right:6px;"></span>Savings (BoA)</span><span class="row-val">$34,549</span></div>
+      <div class="row-item"><span class="row-label"><span style="background:#185FA5;width:9px;height:9px;border-radius:50%;display:inline-block;margin-right:6px;"></span>401k (BoA)</span><span class="row-val">$62,724</span></div>
+      <div class="row-item"><span class="row-label"><span style="background:#c8935a;width:9px;height:9px;border-radius:50%;display:inline-block;margin-right:6px;"></span>Equity & LT Cash (BoA)</span><span class="row-val">$14,055</span></div>
+      <div class="row-item"><span class="row-label"><span style="background:#BA7517;width:9px;height:9px;border-radius:50%;display:inline-block;margin-right:6px;"></span>BoA Individual Investor Acct</span><span class="row-val">$3,463</span></div>
+      <div class="row-item"><span class="row-label"><span style="background:#533AB7;width:9px;height:9px;border-radius:50%;display:inline-block;margin-right:6px;"></span>Fidelity Brokerage (confirmed)</span><span class="row-val" style="color:var(--purple);font-weight:600">$62,039</span></div>
+      <div class="row-item" style="border-top:1px solid var(--border);margin-top:4px;padding-top:8px;">
+        <span style="font-weight:600">Total Net Worth</span>
+        <span style="font-weight:600;color:var(--green);font-size:20px;">$180,385</span>
+      </div>
+      <div style="margin-top:10px;font-size:12px;color:var(--muted);background:#f8f6f2;border-radius:8px;padding:10px;line-height:1.6;">
+        Median US millennial net worth: ~$50k. You're at <strong style="color:var(--text)">3.6x that</strong> at age 25–26. The Fidelity brokerage alone ($62k) already exceeds what most people your age have in total savings.
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Emergency Fund Check (BoA Savings)</h3>
+      <div class="row-item"><span class="row-label">Monthly essential spend (rent + insurance + bills)</span><span class="row-val">$4,544 <span style="font-size:11px;color:var(--red);">+$300 보험 반영</span></span></div>
+      <div class="row-item"><span class="row-label">6-month target (updated)</span><span class="row-val">$27,264</span></div>
+      <div class="row-item"><span class="row-label">Current savings</span><span class="row-val" style="color:var(--green)">$34,549</span></div>
+      <div class="row-item"><span class="row-label">Excess above 6-month floor</span><span class="row-val" style="color:var(--green)">+$7,285</span></div>
+      <div class="alert alert-g" style="margin-top:12px;">
+        <strong>$7,285 excess cash</strong> (보험료 반영 후 재계산) — Fidelity → VOO/QQQ/SCHD로 이동 가능. 비상금은 여전히 충분히 커버돼요.
+      </div>
+      <div class="row-item" style="margin-top:8px;"><span class="row-label">Fidelity after moving excess</span><span class="row-val" style="color:var(--green);font-weight:600">$69,324</span></div>
+      <div class="row-item"><span class="row-label">Gap to $100k goal (after move)</span><span class="row-val" style="color:var(--orange);font-weight:600">$30,676</span></div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-bottom:16px;">
+    <h3>Net Worth Breakdown (Pie)</h3>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:center;">
+      <div class="chart-container" style="height:220px"><canvas id="chartNetworth"></canvas></div>
+      <div>
+        <div class="row-item"><span class="row-label"><span style="background:#185FA5;width:9px;height:9px;border-radius:50%;display:inline-block;margin-right:6px;"></span>401k (locked, age 59½)</span><span class="row-val">$62,724 — 34.8%</span></div>
+        <div class="row-item"><span class="row-label"><span style="background:#533AB7;width:9px;height:9px;border-radius:50%;display:inline-block;margin-right:6px;"></span>Fidelity Brokerage (liquid)</span><span class="row-val">$62,039 — 34.4%</span></div>
+        <div class="row-item"><span class="row-label"><span style="background:#1D9E75;width:9px;height:9px;border-radius:50%;display:inline-block;margin-right:6px;"></span>Savings (emergency)</span><span class="row-val">$34,549 — 19.2%</span></div>
+        <div class="row-item"><span class="row-label"><span style="background:#c8935a;width:9px;height:9px;border-radius:50%;display:inline-block;margin-right:6px;"></span>Equity & LT Cash</span><span class="row-val">$14,055 — 7.8%</span></div>
+        <div class="row-item"><span class="row-label"><span style="background:#378ADD;width:9px;height:9px;border-radius:50%;display:inline-block;margin-right:6px;"></span>Checking + BoA Investor</span><span class="row-val">$7,018 — 3.9%</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>Proposed Monthly Budget (Aug 2026 onwards)</h3>
+    <div style="background:rgba(226,75,74,0.06);border-left:3px solid var(--red);border-radius:0 8px 8px 0;padding:10px 14px;font-size:12px;margin-bottom:12px;line-height:1.6;">
+      <strong>⚠️ Aug 2026 변경사항:</strong> 건강보험 $300/월 추가. 실수령 $6,110 기준 여유가 줄어들어 쇼핑·외식 절감이 더 중요해졌어요.
+    </div>
+    <table>
+      <thead><tr><th>Category</th><th>Aug 이전</th><th>Aug 이후 (현실)</th><th>목표 예산</th></tr></thead>
+      <tbody>
+        <tr><td>Rent + utilities</td><td>$2,100</td><td>$2,100</td><td>$2,100</td></tr>
+        <tr><td>401k (auto deducted)</td><td>$1,000</td><td>$1,000</td><td>$1,000</td></tr>
+        <tr><td style="color:var(--red);font-weight:500;">🆕 Health Insurance</td><td style="color:var(--muted);">$0</td><td style="color:var(--red);font-weight:500;">$300</td><td style="color:var(--red);font-weight:500;">$300</td></tr>
+        <tr><td>Food & Drink</td><td>$476</td><td>$476</td><td class="dn">$320</td></tr>
+        <tr><td>Groceries</td><td>$213</td><td>$213</td><td class="dn">$200</td></tr>
+        <tr><td style="color:var(--red);">Shopping ⚠️ 최우선 절감</td><td style="color:var(--red);">$860</td><td style="color:var(--red);">$860</td><td class="dn">$350</td></tr>
+        <tr><td>Health & Wellness (non-insurance)</td><td>$191</td><td>$191</td><td class="dn">$80</td></tr>
+        <tr><td>Bills & Utilities</td><td>$49</td><td>$49</td><td>$49</td></tr>
+        <tr><td>Entertainment</td><td>$30</td><td>$30</td><td>$40</td></tr>
+        <tr><td>Personal</td><td>$51</td><td>$51</td><td>$50</td></tr>
+        <tr><td>Travel fund</td><td>$251</td><td>$251</td><td>$251</td></tr>
+        <tr><td><strong>Fidelity Investment</strong></td><td><strong style="color:var(--green);">$1,500</strong></td><td style="color:var(--orange);font-weight:500;">$1,110 ⚠️</td><td><strong style="color:var(--green);">$1,500</strong></td></tr>
+        <tr style="background:#f8f9fa;"><td><strong>Total vs 실수령 $6,110</strong></td><td><strong>$6,721</strong> <span style="font-size:11px;color:var(--red);">초과</span></td><td><strong style="color:var(--red);">$7,021</strong> <span style="font-size:11px;color:var(--red);">심각 초과</span></td><td><strong style="color:var(--green);">$6,240</strong> <span style="font-size:11px;color:var(--green);">달성 가능</span></td></tr>
+      </tbody>
+    </table>
+    <div style="background:rgba(29,158,117,0.07);border-left:3px solid var(--green);border-radius:0 8px 8px 0;padding:10px 14px;font-size:12px;margin-top:12px;line-height:1.6;">
+      <strong>💡 목표 예산 달성 핵심:</strong> 쇼핑 $860 → $350 절감 <strong>($510/월)</strong>이 보험료 $300을 커버하고도 남아요. 쇼핑만 잡으면 투자 $1,500 유지 가능.
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- INVESTMENTS -->
+<div class="panel" id="panel-investments">
+<div class="content">
+  <div class="grid3">
+    <div class="card">
+      <h3>Fidelity Brokerage (actual)</h3>
+      <div class="big-num" style="color:var(--purple)">$62,039</div>
+      <div class="sub">Confirmed Jul 25, 2026 · Individual TOD</div>
+    </div>
+    <div class="card">
+      <h3>Move from Savings</h3>
+      <div class="big-num" style="color:var(--green)">+$9,085</div>
+      <div class="sub">Excess above 6-month emergency fund</div>
+    </div>
+    <div class="card">
+      <h3>Starting Invest Balance</h3>
+      <div class="big-num" style="color:var(--green)">$71,124</div>
+      <div class="sub">After deploying excess savings</div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-bottom:16px">
+    <h3>$100k Goal — Fidelity Brokerage Only · Projection</h3>
+    <div class="chart-container" style="height:280px"><canvas id="chartProjection"></canvas></div>
+  </div>
+
+  <!-- PORTFOLIO SUB-TABS -->
+  <div style="display:flex;gap:0;margin-bottom:20px;">
+    <button class="tab active" style="border-radius:6px 0 0 6px;border:0.5px solid var(--border);" onclick="showSub('holdings')">Holdings</button>
+    <button class="tab" style="border-left:none;border:0.5px solid var(--border);" onclick="showSub('action')">Action Plan</button>
+    <button class="tab" style="border-left:none;border:0.5px solid var(--border);" onclick="showSub('monthly')">$1,500/mo Strategy</button>
+    <button class="tab" style="border-left:none;border-radius:0 6px 6px 0;border:0.5px solid var(--border);" onclick="showSub('k401')">401k Advice</button>
+  </div>
+
+  <!-- HOLDINGS -->
+  <div id="sub-holdings">
+    <div class="grid4" style="margin-bottom:16px;">
+      <div class="card"><h3>Total Portfolio</h3><div class="big-num" style="color:var(--blue)">$62,039</div><div class="sub">Fidelity TOD (Jul 25, 2026)</div></div>
+      <div class="card"><h3>Cash (idle)</h3><div class="big-num" style="color:var(--orange)">$10,142</div><div class="sub">16.35% — earning ~5% MM but should deploy</div></div>
+      <div class="card"><h3>Unrealized P/L</h3><div class="big-num" style="color:var(--red)">-$673</div><div class="sub">-1.28% overall — losers masking winners</div></div>
+      <div class="card"><h3>To $100k Goal</h3><div class="big-num" style="color:var(--green)">$37,961</div><div class="sub">Needed in brokerage only (no 401k)</div></div>
+    </div>
+
+    <div class="card" style="margin-bottom:16px;">
+      <h3>All Positions — Current Status & Verdict</h3>
+      <table>
+        <thead><tr><th>Ticker</th><th>Value</th><th>% Acct</th><th>Total G/L</th><th>Total G/L %</th><th>Verdict</th></tr></thead>
+        <tbody>
+          <tr><td><strong>VOO</strong> — S&P 500 ETF</td><td>$19,222</td><td>30.98%</td><td style="color:var(--green)">+$3,508</td><td style="color:var(--green)">+22.32%</td><td><span class="badge badge-g">✅ KEEP · ADD MORE</span></td></tr>
+          <tr><td><strong>Cash</strong> — Money Market</td><td>$10,142</td><td>16.35%</td><td>—</td><td>~5%/yr MM</td><td><span class="badge badge-y">⚡ DEPLOY → VOO/QQQ/SCHD</span></td></tr>
+          <tr><td><strong>QQQ</strong> — Nasdaq ETF</td><td>$8,935</td><td>14.40%</td><td style="color:var(--green)">+$1,286</td><td style="color:var(--green)">+16.81%</td><td><span class="badge badge-g">✅ KEEP · ADD MORE</span></td></tr>
+          <tr><td><strong>JOBY</strong> — Air Mobility</td><td>$3,569</td><td>5.75%</td><td style="color:var(--red)">-$2,545</td><td style="color:var(--red)">-41.63%</td><td><span class="badge badge-r">✂️ TRIM TO 1-2% ($620-1,240)</span></td></tr>
+          <tr><td><strong>NVDA</strong> — NVIDIA</td><td>$2,693</td><td>4.34%</td><td style="color:var(--green)">+$624</td><td style="color:var(--green)">+30.17%</td><td><span class="badge badge-g">✅ KEEP · AI leader</span></td></tr>
+          <tr><td><strong>TSLA</strong> — Tesla</td><td>$2,819</td><td>4.54%</td><td style="color:var(--red)">-$340</td><td style="color:var(--red)">-10.76%</td><td><span class="badge badge-y">🤔 HOLD or EXIT — volatile</span></td></tr>
+          <tr><td><strong>AMZN</strong> — Amazon</td><td>$2,321</td><td>3.74%</td><td style="color:var(--green)">+$118</td><td style="color:var(--green)">+5.34%</td><td><span class="badge badge-g">✅ KEEP — AWS + AI growth</span></td></tr>
+          <tr><td><strong>SOXX</strong> — Semiconductors ETF</td><td>$2,109</td><td>3.40%</td><td style="color:var(--red)">-$215</td><td style="color:var(--red)">-9.25%</td><td><span class="badge badge-y">🤔 HOLD — sector will recover</span></td></tr>
+          <tr><td><strong>IBIT</strong> — Bitcoin ETF</td><td>$1,454</td><td>2.34%</td><td style="color:var(--red)">-$1,048</td><td style="color:var(--red)">-41.90%</td><td><span class="badge badge-r">✂️ SELL · harvest loss → VOO</span></td></tr>
+          <tr><td><strong>AAPL</strong> — Apple</td><td>$1,634</td><td>2.63%</td><td style="color:var(--green)">+$598</td><td style="color:var(--green)">+57.62%</td><td><span class="badge badge-g">✅ KEEP — strong performer</span></td></tr>
+          <tr><td><strong>PLTR</strong> — Palantir</td><td>$1,229</td><td>1.98%</td><td style="color:var(--red)">-$525</td><td style="color:var(--red)">-29.93%</td><td><span class="badge badge-r">✂️ SELL · harvest loss → QQQ</span></td></tr>
+          <tr><td><strong>RXRX</strong> — Recursion Pharma</td><td>$1,214</td><td>1.96%</td><td style="color:var(--red)">-$775</td><td style="color:var(--red)">-38.97%</td><td><span class="badge badge-r">✂️ SELL · no near-term catalyst</span></td></tr>
+          <tr><td><strong>VT</strong> — Global Equity ETF</td><td>$1,569</td><td>2.53%</td><td style="color:var(--green)">+$360</td><td style="color:var(--green)">+29.82%</td><td><span class="badge badge-g">✅ KEEP · good diversification</span></td></tr>
+          <tr><td><strong>MSFT</strong> — Microsoft</td><td>$1,538</td><td>2.48%</td><td style="color:var(--red)">-$412</td><td style="color:var(--red)">-21.12%</td><td><span class="badge badge-y">🤔 HOLD — quality co, bought high</span></td></tr>
+          <tr><td><strong>ETHA</strong> — Ethereum ETF</td><td>$899</td><td>1.45%</td><td style="color:var(--red)">-$1,069</td><td style="color:var(--red)">-54.33%</td><td><span class="badge badge-r">✂️ SELL · biggest % loser → VOO</span></td></tr>
+          <tr><td><strong>DRAM</strong> — Memory Chip ETF</td><td>$692</td><td>1.11%</td><td style="color:var(--red)">-$239</td><td style="color:var(--red)">-25.69%</td><td><span class="badge badge-r">✂️ SELL · niche ETF, use SOXX instead</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="grid2">
+      <div class="card">
+        <h3>Tax Loss Harvesting — Losses to Capture</h3>
+        <div class="row-item"><span class="row-label">ETHA sell</span><span class="row-val" style="color:var(--red)">-$1,069 loss</span></div>
+        <div class="row-item"><span class="row-label">IBIT sell</span><span class="row-val" style="color:var(--red)">-$1,048 loss</span></div>
+        <div class="row-item"><span class="row-label">JOBY trim (half)</span><span class="row-val" style="color:var(--red)">~-$1,272 loss</span></div>
+        <div class="row-item"><span class="row-label">RXRX sell</span><span class="row-val" style="color:var(--red)">-$775 loss</span></div>
+        <div class="row-item"><span class="row-label">PLTR sell</span><span class="row-val" style="color:var(--red)">-$525 loss</span></div>
+        <div class="row-item"><span class="row-label">DRAM sell</span><span class="row-val" style="color:var(--red)">-$239 loss</span></div>
+        <div class="row-item" style="border-top:1px solid var(--border);padding-top:8px;margin-top:4px;">
+          <span style="font-weight:600">Total losses captured</span><span style="font-weight:600;color:var(--red)">~-$4,928</span>
+        </div>
+        <div class="row-item"><span class="row-label">Cash freed to redeploy</span><span class="row-val" style="color:var(--green)">~$6,266</span></div>
+        <div style="margin-top:10px;font-size:12px;color:var(--muted);background:#f8f6f2;border-radius:8px;padding:10px;">
+          These losses offset your AAPL/NVDA/VOO gains on your taxes. At your 24% bracket = saves ~$1,183 in taxes this year.
+        </div>
+      </div>
+      <div class="card">
+        <h3>Portfolio After Cleanup → Ideal Allocation</h3>
+        <div class="chart-container" style="height:220px"><canvas id="chartIdeal"></canvas></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ACTION PLAN -->
+  <div id="sub-action" style="display:none">
+    <div class="alert alert-b" style="margin-bottom:16px;">
+      <strong>3-Step Plan:</strong> (1) Sell losers & harvest losses, (2) Deploy idle cash + proceeds, (3) Add $1,500/month going forward. Target: $100k by late 2027.
+    </div>
+
+    <div class="card" style="margin-bottom:16px;">
+      <h3>Step 1 — Sell These Now (Tax Loss Harvest)</h3>
+      <table>
+        <thead><tr><th>Action</th><th>Ticker</th><th>Proceeds</th><th>Loss Captured</th><th>Why</th></tr></thead>
+        <tbody>
+          <tr><td>SELL ALL</td><td>ETHA</td><td>~$899</td><td>-$1,069</td><td>Ethereum ETF down 54%. No clear catalyst. Redeploy → VOO.</td></tr>
+          <tr><td>SELL ALL</td><td>IBIT</td><td>~$1,454</td><td>-$1,048</td><td>Bitcoin ETF down 42%. Crypto exposure is speculative at this stage.</td></tr>
+          <tr><td>SELL ALL</td><td>RXRX</td><td>~$1,214</td><td>-$775</td><td>Speculative biotech. Down 39%. No near-term revenue path.</td></tr>
+          <tr><td>SELL ALL</td><td>PLTR</td><td>~$1,229</td><td>-$525</td><td>Palantir down 30%. High valuation for AI data company. QQQ gives similar exposure.</td></tr>
+          <tr><td>SELL ALL</td><td>DRAM</td><td>~$692</td><td>-$239</td><td>Niche memory ETF down 26%. SOXX already gives semiconductor exposure.</td></tr>
+          <tr><td>TRIM HALF</td><td>JOBY</td><td>~$1,785</td><td>~-$1,272</td><td>Keep small speculative position (1-2%) but reduce from $3,569 (5.75%). Still loss for tax purposes.</td></tr>
+          <tr style="background:#f8f6f2;font-weight:600"><td colspan="2">Total proceeds to redeploy</td><td>~$7,273</td><td>~-$4,928</td><td>Tax savings ~$1,183 at 24%+IL</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card" style="margin-bottom:16px;">
+      <h3>Step 2 — Deploy Idle Cash + Proceeds (~$17,415)</h3>
+      <div class="row-item"><span class="row-label">Current idle cash (money market)</span><span class="row-val">$10,142</span></div>
+      <div class="row-item"><span class="row-label">Proceeds from Step 1 sells</span><span class="row-val">$7,273</span></div>
+      <div class="row-item" style="font-weight:600;border-top:1px solid var(--border);margin-top:4px;padding-top:8px;"><span>Total to deploy</span><span style="color:var(--green)">$17,415</span></div>
+      <div style="height:12px"></div>
+      <div class="bar-wrap"><span class="bar-label">VOO (S&P 500)</span><div class="bar-track"><div class="bar-fill" style="width:55%;background:#1D9E75"></div></div><span class="bar-amt" style="color:var(--green)">$9,578 (55%)</span></div>
+      <div class="bar-wrap"><span class="bar-label">QQQ (Nasdaq)</span><div class="bar-track"><div class="bar-fill" style="width:25%;background:#185FA5"></div></div><span class="bar-amt" style="color:var(--blue)">$4,354 (25%)</span></div>
+      <div class="bar-wrap"><span class="bar-label">SCHD (Dividends)</span><div class="bar-track"><div class="bar-fill" style="width:20%;background:#533AB7"></div></div><span class="bar-amt" style="color:var(--purple)">$3,483 (20%)</span></div>
+      <div style="font-size:12px;color:var(--muted);margin-top:8px;">Keep ~$500 as operating buffer in money market. Deploy the rest.</div>
+    </div>
+
+    <div class="card">
+      <h3>New Suggestions — Positions to Add</h3>
+      <table>
+        <thead><tr><th>Ticker</th><th>Type</th><th>Why Add</th><th>Target %</th></tr></thead>
+        <tbody>
+          <tr><td><strong>SCHD</strong></td><td>Dividend Growth ETF</td><td>~3.5% qualified dividend yield. Schwab's best dividend ETF. Consistent 10yr+ dividend growth. Tax efficient (qualified dividends). Pairs perfectly with VOO.</td><td>10%</td></tr>
+          <tr><td><strong>VHT</strong></td><td>Healthcare ETF (Vanguard)</td><td>Defensive sector. Low correlation to tech. You showed interest in medicine/healthcare — and it's a strong long-term secular play.</td><td>5%</td></tr>
+          <tr><td><strong>XLF</strong></td><td>Financials ETF</td><td>Benefits from current rate environment. BoA, JPMorgan, Berkshire exposure. Cheap valuation. Diversifies away from tech concentration.</td><td>5%</td></tr>
+          <tr><td><strong>BRK.B</strong></td><td>Berkshire Hathaway</td><td>Warren Buffett's company. No dividend (tax efficient). Diverse holdings, strong cash position. Essentially a diversified fund in one stock.</td><td>3-5%</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- MONTHLY $1500 STRATEGY -->
+  <div id="sub-monthly" style="display:none">
+    <div class="grid3" style="margin-bottom:16px;">
+      <div class="card"><h3>Starting Point (post-cleanup)</h3><div class="big-num" style="color:var(--blue)">~$62,039</div><div class="sub">Stays ~same — cash gets redeployed into better assets</div></div>
+      <div class="card"><h3>Monthly Investment</h3><div class="big-num" style="color:var(--green)">$1,500</div><div class="sub">Automated, every month, no timing the market</div></div>
+      <div class="card"><h3>$100k Timeline</h3><div class="big-num" style="color:var(--green)">~16 months</div><div class="sub">At 10% annual return → ~Nov 2027</div></div>
+    </div>
+
+    <div class="card" style="margin-bottom:16px;">
+      <h3>Monthly $1,500 Allocation — Dollar-Cost Averaging (DCA)</h3>
+      <div class="grid2">
+        <div>
+          <div class="bar-wrap"><span class="bar-label">VOO — $750/mo</span><div class="bar-track"><div class="bar-fill" style="width:50%;background:#1D9E75"></div></div><span class="bar-amt">50%</span></div>
+          <div class="bar-wrap"><span class="bar-label">QQQ — $375/mo</span><div class="bar-track"><div class="bar-fill" style="width:25%;background:#185FA5"></div></div><span class="bar-amt">25%</span></div>
+          <div class="bar-wrap"><span class="bar-label">SCHD — $225/mo</span><div class="bar-track"><div class="bar-fill" style="width:15%;background:#533AB7"></div></div><span class="bar-amt">15%</span></div>
+          <div class="bar-wrap"><span class="bar-label">VT — $150/mo</span><div class="bar-track"><div class="bar-fill" style="width:10%;background:#c8935a"></div></div><span class="bar-amt">10%</span></div>
+        </div>
+        <div style="font-size:13px;color:var(--muted);line-height:1.8;padding-left:8px;">
+          <strong style="color:var(--text);">Why this split?</strong><br>
+          VOO = S&P 500 core. Never wrong.<br>
+          QQQ = Tech/AI exposure. Higher growth.<br>
+          SCHD = Dividend income. Compounds quietly.<br>
+          VT = International hedge. Dollar diversification.<br><br>
+          <strong style="color:var(--text);">Set it on auto-invest</strong> on Fidelity and forget it. Don't try to time the market.
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom:16px;">
+      <h3>$100k Projection — Fidelity Brokerage Only (no 401k)</h3>
+      <div class="chart-container" style="height:300px"><canvas id="chartProjection"></canvas></div>
+    </div>
+
+    <div class="grid2">
+      <div class="card">
+        <h3>Why NOT a Mutual Fund Account?</h3>
+        <div class="insight-row">
+          <span class="insight-icon">❌</span>
+          <div class="insight-body">
+            <div class="insight-title">Mutual funds have higher expense ratios</div>
+            <div class="insight-desc">Typical actively managed mutual fund: 0.5–1.5%/year fee. VOO: 0.03%. On $100k that's $500-$1,500 vs $30/year.</div>
+          </div>
+        </div>
+        <div class="insight-row">
+          <span class="insight-icon">❌</span>
+          <div class="insight-body">
+            <div class="insight-title">Active funds rarely beat the market</div>
+            <div class="insight-desc">S&P 500 index (VOO) outperforms 80-90% of actively managed funds over 10-year periods. Data is clear on this.</div>
+          </div>
+        </div>
+        <div class="insight-row">
+          <span class="insight-icon">✅</span>
+          <div class="insight-body">
+            <div class="insight-title">Fidelity Zero Funds: only exception</div>
+            <div class="insight-desc">FZROX (0% fee, total market) and FZILX (0% fee, international) are excellent if you want mutual fund-style auto-invest without fees.</div>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Dividend Strategy — SCHD Details</h3>
+        <div class="insight-row">
+          <span class="insight-icon">💰</span>
+          <div class="insight-body">
+            <div class="insight-title">~3.5% yield, qualified dividends</div>
+            <div class="insight-desc">At $5,000 invested → ~$175/year in dividends. At $20,000 → ~$700/year. Compounds quietly.</div>
+          </div>
+        </div>
+        <div class="insight-row">
+          <span class="insight-icon">📈</span>
+          <div class="insight-body">
+            <div class="insight-title">Dividend grows ~10%/year historically</div>
+            <div class="insight-desc">SCHD has 10+ year track record of growing its dividend, not just paying it. Different from high-yield traps.</div>
+          </div>
+        </div>
+        <div class="insight-row">
+          <span class="insight-icon">🧾</span>
+          <div class="insight-body">
+            <div class="insight-title">Tax rate: 15% (qualified dividend)</div>
+            <div class="insight-desc">At your income level, qualified dividends taxed at 15% federal + 4.95% IL = ~20% — much lower than ordinary income.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 401k ADVICE -->
+  <div id="sub-k401" style="display:none">
+    <div class="alert alert-y" style="margin-bottom:16px;">
+      <strong>Your concern is valid and practical.</strong> The 401k age-lock (59½) is a real limitation if life plans change. Here's an honest analysis.
+    </div>
+
+    <div class="grid2" style="margin-bottom:16px;">
+      <div class="card">
+        <h3>Current 401k Setup</h3>
+        <div class="row-item"><span class="row-label">Traditional 401k contribution</span><span class="row-val">6% = $7,200/yr</span></div>
+        <div class="row-item"><span class="row-label">Roth 401k contribution</span><span class="row-val">4% = $4,800/yr</span></div>
+        <div class="row-item"><span class="row-label">Total annual 401k</span><span class="row-val">$12,000/yr</span></div>
+        <div class="row-item"><span class="row-label">2026 IRS limit (under 50)</span><span class="row-val">$23,500</span></div>
+        <div class="row-item"><span class="row-label">Current 401k balance</span><span class="row-val" style="color:var(--green)">$62,724</span></div>
+        <div class="row-item"><span class="row-label">Headroom to max out</span><span class="row-val" style="color:var(--muted)">$11,500 more possible</span></div>
+      </div>
+      <div class="card">
+        <h3>401k Access Options (Before 59½)</h3>
+        <div class="insight-row">
+          <span class="insight-icon">🔑</span>
+          <div class="insight-body">
+            <div class="insight-title">Rule of 55 — accessible at age 55</div>
+            <div class="insight-desc">If you leave your job at/after age 55, you can withdraw 401k penalty-free. That's only 28-29 years away, not 35.</div>
+          </div>
+        </div>
+        <div class="insight-row">
+          <span class="insight-icon">🔑</span>
+          <div class="insight-body">
+            <div class="insight-title">72(t) SEPP rule — any age</div>
+            <div class="insight-desc">Substantially Equal Periodic Payments. Take fixed annual withdrawals without 10% penalty, at any age. Commitment required for 5 years.</div>
+          </div>
+        </div>
+        <div class="insight-row">
+          <span class="insight-icon">🔑</span>
+          <div class="insight-body">
+            <div class="insight-title">Roth IRA conversion ladder</div>
+            <div class="insight-desc">Roll Roth 401k → Roth IRA. After 5 years, contributions (not earnings) can be withdrawn penalty-free at any age. A known early retirement strategy.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom:16px;">
+      <h3>Should You Contribute More, Less, or the Same?</h3>
+      <table>
+        <thead><tr><th>Scenario</th><th>Recommendation</th><th>Why</th></tr></thead>
+        <tbody>
+          <tr><td><strong>Traditional 401k (6%)</strong></td><td><span class="badge badge-y">Keep as-is</span></td><td>Saves you $1,728/yr in federal taxes right now. At 24% bracket, this is real money. Don't reduce it.</td></tr>
+          <tr><td><strong>Roth 401k (4%)</strong></td><td><span class="badge badge-g">Consider increasing slightly</span></td><td>At 25-26yo, Roth grows tax-free for decades. If you move to CA and earn more, you'll be in a higher bracket — Roth wins. Could go to 5-6%.</td></tr>
+          <tr><td><strong>Max out to $23,500?</strong></td><td><span class="badge badge-r">No — not recommended</span></td><td>You want brokerage focus for accessibility. $12k/yr into 401k is already solid. Extra goes to brokerage where you can access it.</td></tr>
+          <tr><td><strong>Drop below 6% Traditional?</strong></td><td><span class="badge badge-r">No — keep at minimum 6%</span></td><td>If BoA offers any employer match, you must get the full match. That's free 100% return on contribution. Never leave a match.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="grid2">
+      <div class="card">
+        <div class="alert alert-g" style="margin:0;">
+          <strong>Honest advice:</strong> Your current 6%+4% split is close to ideal for your situation. The Roth 401k → Roth IRA conversion ladder means your 401k isn't as locked as it seems. Keep contributing, but focus your extra energy on the brokerage account where $1,500/month will get you to $100k by late 2027.
+        </div>
+      </div>
+      <div class="card">
+        <div class="alert alert-b" style="margin:0;">
+          <strong>One thing to check:</strong> Does BoA match any % of your 401k contribution? If they match even 3%, that's $3,600/yr of free money. Log into your BoA benefits portal and confirm the match policy — this changes the math significantly.
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+</div>
+
+<script>
+function showTab(id) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('panel-'+id).classList.add('active');
+  event.target.classList.add('active');
+}
+function showSub(id) {
+  ['holdings','action','monthly','k401'].forEach(s => {
+    const el = document.getElementById('sub-'+s);
+    if(el) el.style.display = s===id ? '' : 'none';
+  });
+  event.target.parentElement.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  event.target.classList.add('active');
+}
+
+const COLORS = ['#E24B4A','#EF9F27','#185FA5','#1D9E75','#533AB7','#c8935a','#639922','#6b6258','#888'];
+
+// 2025 Pie
+new Chart(document.getElementById('chart2025'), {
+  type:'doughnut',
+  data:{
+    labels:['Shopping','Food & Drink','Travel','Groceries','H&W','Entertainment','Bills','Personal','Other'],
+    datasets:[{data:[5674,5622,5227,2422,783,961,861,721,573],backgroundColor:COLORS,borderWidth:2,borderColor:'#fff'}]
+  },
+  options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'right',labels:{font:{size:11},boxWidth:12,padding:8}}}}
+});
+
+// 2026 Pie
+new Chart(document.getElementById('chart2026'), {
+  type:'doughnut',
+  data:{
+    labels:['Shopping','Food & Drink','Travel','Groceries','H&W','Entertainment','Bills','Personal','Other'],
+    datasets:[{data:[5851,3238,1166,1450,1299,203,335,346,664],backgroundColor:COLORS,borderWidth:2,borderColor:'#fff'}]
+  },
+  options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'right',labels:{font:{size:11},boxWidth:12,padding:8}}}}
+});
+
+// YoY Bar
+new Chart(document.getElementById('chartYoY'), {
+  type:'bar',
+  data:{
+    labels:['Shopping','Food & Drink','Travel','Groceries','H&W','Entertainment','Bills','Personal'],
+    datasets:[
+      {label:'2025 /mo avg',data:[473,468,436,202,65,80,72,60],backgroundColor:'rgba(24,95,165,0.6)',borderRadius:4},
+      {label:'2026 /mo avg',data:[860,476,171,213,191,30,49,51],backgroundColor:'rgba(226,75,74,0.7)',borderRadius:4}
+    ]
+  },
+  options:{
+    responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{position:'top'}},
+    scales:{y:{beginAtZero:true,ticks:{callback:v=>'$'+v}},x:{grid:{display:false}}}
+  }
+});
+
+// Net Worth Pie
+new Chart(document.getElementById('chartNetworth'), {
+  type:'doughnut',
+  data:{
+    labels:['401k (locked)','Fidelity Brokerage','Savings','Equity & LT Cash','Checking + BoA Investor'],
+    datasets:[{data:[62724,62039,34549,14055,7018],backgroundColor:['#185FA5','#533AB7','#1D9E75','#c8935a','#378ADD'],borderWidth:2,borderColor:'#fff'}]
+  },
+  options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}}}
+});
+
+// Ideal allocation donut (investments tab)
+if(document.getElementById('chartIdeal')) {
+  new Chart(document.getElementById('chartIdeal'), {
+    type:'doughnut',
+    data:{
+      labels:['VOO','QQQ','SCHD','NVDA','VT','AAPL','AMZN','SOXX','MSFT','TSLA','JOBY (trimmed)','KEEP small'],
+      datasets:[{data:[40,20,10,5,5,4,4,3,3,3,2,1],backgroundColor:['#1D9E75','#185FA5','#533AB7','#c8935a','#639922','#378ADD','#EF9F27','#6b6258','#BA7517','#888','#E24B4A','#ddd'],borderWidth:2,borderColor:'#fff'}]
+    },
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'right',labels:{font:{size:10},boxWidth:10,padding:6}}}}
+  });
+}
+
+// Projection — updated to start from $71,124 (after excess savings moved)
+const months = Array.from({length:28},(_,i)=>{
+  const d=new Date(2026,6+i);
+  return d.toLocaleString('default',{month:'short',year:'2-digit'});
+});
+function project(start,monthly,rate) {
+  const r=rate/12; let v=start; return months.map(()=>{v=v*(1+r)+monthly;return Math.round(v);});
+}
+if(document.getElementById('chartProjection')) {
+  new Chart(document.getElementById('chartProjection'), {
+    type:'line',
+    data:{
+      labels:months,
+      datasets:[
+        {label:'10% annual + $1,500/mo (start $71k)',data:project(71124,1500,0.10),borderColor:'#1D9E75',backgroundColor:'rgba(29,158,117,0.08)',fill:true,tension:0.3,pointRadius:3},
+        {label:'7% annual + $1,500/mo (start $71k)',data:project(71124,1500,0.07),borderColor:'#185FA5',backgroundColor:'rgba(24,95,165,0.05)',fill:true,tension:0.3,pointRadius:3},
+        {label:'5% annual + $1,500/mo (conservative)',data:project(71124,1500,0.05),borderColor:'#c8935a',backgroundColor:'rgba(200,147,90,0.04)',fill:true,tension:0.3,pointRadius:3,borderDash:[3,3]},
+        {label:'$100k target',data:Array(28).fill(100000),borderColor:'#E24B4A',borderDash:[6,4],pointRadius:0,borderWidth:1.5}
+      ]
+    },
+    options:{
+      responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{position:'top'}},
+      scales:{y:{ticks:{callback:v=>'$'+v.toLocaleString()},grid:{color:'#f0ece6'},min:60000},x:{grid:{display:false}}}
+    }
+  });
+}
+</script>
+</body>
+</html>
