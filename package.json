@@ -1,0 +1,36 @@
+{
+  "name": "personal-finance",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Personal Finance monorepo foundation",
+  "packageManager": "pnpm@11.16.0",
+  "engines": {
+    "node": "24.14.0",
+    "pnpm": "11.16.0"
+  },
+  "scripts": {
+    "build": "pnpm -r --if-present build",
+    "dev": "pnpm --parallel --stream --filter @personal-finance/api --filter @personal-finance/web --filter @personal-finance/mobile dev",
+    "dev:api": "pnpm --filter @personal-finance/api dev",
+    "dev:mobile": "pnpm --filter @personal-finance/mobile dev",
+    "dev:services": "docker compose --env-file .env -f infrastructure/compose.yaml up -d",
+    "dev:web": "pnpm --filter @personal-finance/web dev",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "lint": "eslint . --max-warnings=0",
+    "services:down": "docker compose --env-file .env -f infrastructure/compose.yaml down",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "pnpm -r --if-present typecheck"
+  },
+  "devDependencies": {
+    "@eslint/js": "9.39.1",
+    "@types/node": "24.10.10",
+    "eslint": "9.39.1",
+    "eslint-plugin-react-hooks": "7.1.1",
+    "prettier": "3.9.6",
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.66.0",
+    "vitest": "4.1.0"
+  }
+}

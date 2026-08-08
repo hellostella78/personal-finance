@@ -1,0 +1,28 @@
+# Dependencies
+node_modules/
+
+# Environment files
+.env
+.env.*
+!.env.example
+
+# Build and test output
+.expo/
+.expo-home/
+.next/
+coverage/
+dist/
+web-build/
+*.tsbuildinfo
+
+# Logs and local tooling
+*.log
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# Local database volumes and exports
+infrastructure/data/
+*.dump
+*.sql
