@@ -1,0 +1,12 @@
+{
+  "expo": {
+    "name": "Personal Finance",
+    "slug": "personal-finance",
+    "version": "0.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "web": {
+      "bundler": "metro"
+    }
+  }
+}

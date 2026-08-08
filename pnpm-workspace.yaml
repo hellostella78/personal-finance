@@ -1,0 +1,11 @@
+packages:
+  - apps/*
+  - packages/*
+
+allowBuilds:
+  "@nestjs/core": true
+  esbuild: true
+  sharp: true
+
+minimumReleaseAgeExclude:
+  - tsx@4.23.11
