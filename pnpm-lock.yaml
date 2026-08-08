@@ -49,6 +49,9 @@ importers:
       '@personal-finance/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
+      '@personal-finance/domain':
+        specifier: workspace:*
+        version: link:../../packages/domain
       dotenv:
         specifier: 17.4.2
         version: 17.4.2
@@ -80,6 +83,9 @@ importers:
       '@expo/metro-runtime':
         specifier: 6.1.2
         version: 6.1.2(expo@54.0.36)(react-dom@19.1.0(react@19.1.0))(react-native@0.81.5(@babel/core@7.29.7(supports-color@8.1.1))(@types/react@19.1.10)(react@19.1.0)(supports-color@8.1.1))(react@19.1.0)
+      '@personal-finance/domain':
+        specifier: workspace:*
+        version: link:../../packages/domain
       expo:
         specifier: 54.0.36
         version: 54.0.36(@babel/core@7.29.7(supports-color@8.1.1))(@expo/dom-webview@57.0.1)(@expo/metro-runtime@6.1.2)(react-native@0.81.5(@babel/core@7.29.7(supports-color@8.1.1))(@types/react@19.1.10)(react@19.1.0)(supports-color@8.1.1))(react@19.1.0)(supports-color@8.1.1)(typescript@5.9.3)
@@ -111,6 +117,9 @@ importers:
 
   apps/web:
     dependencies:
+      '@personal-finance/domain':
+        specifier: workspace:*
+        version: link:../../packages/domain
       next:
         specifier: 16.3.0
         version: 16.3.0(@babel/core@7.29.7(supports-color@8.1.1))(@types/node@24.10.10)(babel-plugin-react-compiler@1.0.0)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)

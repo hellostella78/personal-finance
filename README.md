@@ -4,9 +4,9 @@ A privacy-conscious personal-finance application for tracking accounts, transact
 
 ## Repository status
 
-Milestone 1, the monorepo and quality foundation, is implemented. The repository contains health-only Next.js, Expo, and NestJS applications; strict shared TypeScript and tooling configuration; a minimal health contract; local PostgreSQL Compose configuration; unit tests; and CI quality gates.
+Milestones 1 and 2 are implemented. The repository contains health-only Next.js, Expo, and NestJS applications; strict shared tooling; transport-safe financial contracts; a framework-independent deterministic finance core; synthetic fixtures; local PostgreSQL Compose configuration; tests; and CI quality gates.
 
-Authentication, financial entities and calculations, Prisma, database schemas, transaction features, Plaid, OpenAI, Firebase, and product screens are not implemented yet.
+Authentication, persistence, Prisma, database schemas, financial API routes, Plaid, OpenAI, Firebase, and product screens are not implemented yet.
 
 ## Product principles
 
@@ -54,6 +54,7 @@ The default implementation choices are:
 - [Product specification](docs/product-spec.md) defines scope, behavior, requirements, assumptions, and open product questions.
 - [Architecture](docs/architecture.md) defines system boundaries, data ownership, security controls, and technical decisions.
 - [Development plan](docs/development-plan.md) divides implementation into small milestones with acceptance criteria.
+- [Financial domain rules](docs/domain-rules.md) documents money, sign, period, lifecycle, budget, trace, and duplicate conventions.
 
 The earlier Draft-branch implementation plan was incorporated into these documents. References in that plan to an existing static dashboard were corrected because no dashboard code exists on the default branch.
 
@@ -66,8 +67,8 @@ apps/
   web/             Next.js status page
 packages/
   config/          shared TypeScript, ESLint, and Prettier configuration
-  contracts/       API schemas; currently the health response only
-  domain/          reserved for Milestone 2 financial domain logic
+  contracts/       transport-safe health and financial schemas
+  domain/          exact money, entities, calculations, and fixtures
   ui/              intentionally empty until cross-platform reuse is proven
 infrastructure/
   compose.yaml     local PostgreSQL service
@@ -126,7 +127,7 @@ The API validates `NODE_ENV`, `API_PORT`, and `DATABASE_URL` on startup. The web
 ## Delivery order
 
 1. ~~Establish the monorepo and quality gates.~~ Completed in Milestone 1.
-2. Define shared domain contracts and deterministic finance calculations.
+2. ~~Define shared domain contracts and deterministic finance calculations.~~ Completed in Milestone 2.
 3. Add the database, authentication boundary, and per-user isolation tests.
 4. Deliver manual accounts and transactions on the web.
 5. Add the dashboard, categories, budgets, trends, and recurring activity.

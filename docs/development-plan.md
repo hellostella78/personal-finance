@@ -79,6 +79,8 @@ Acceptance criteria:
 
 Outcome: shared, framework-independent models and pure calculations for the manual-data MVP.
 
+Status: completed on 2026-08-08. The shared packages include transport validation, exact minor-unit arithmetic, explicit transaction and period normalization, traceable analytics, balances, net worth, budget status, period comparison, duplicate warnings, and synthetic fixtures.
+
 Scope:
 
 - define account, transaction, category, merchant, budget, period, money, and calculation-result schemas;

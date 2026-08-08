@@ -8,7 +8,9 @@ This document is the product source of truth for the first release. Architecture
 
 ## 2. Current implementation
 
-As of 2026-08-07, Milestone 1 is implemented: a pnpm monorepo, health-only Next.js, Expo, and NestJS applications, shared strict TypeScript/tooling configuration, a health contract, local PostgreSQL Compose configuration, unit tests, and CI quality gates. No authentication, financial product behavior, Prisma schema, provider integration, or product screen is implemented.
+As of 2026-08-08, Milestones 1 and 2 are implemented: the pnpm foundation plus transport-safe financial contracts, exact minor-unit money operations, explicit period and transaction normalization, deterministic analytics, trace metadata, duplicate warnings, and synthetic fixtures. No authentication, persistence, financial API route, provider integration, or product screen is implemented.
+
+The implemented domain conventions are documented in [domain-rules.md](domain-rules.md).
 
 The specification phase incorporated the useful architecture, analytics, import, AI memory, Plaid, mobile, notification, and safety guidance from the earlier Draft-branch plan. Its claim that a static dashboard already existed was not supported and is not treated as implemented functionality.
 

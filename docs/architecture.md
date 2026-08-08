@@ -2,7 +2,9 @@
 
 ## 1. Status and scope
 
-This document defines the target architecture. Milestone 1 implemented the monorepo, health-only applications, shared tooling, local PostgreSQL configuration, tests, and CI on 2026-08-07. Product features, persistence, authentication, and external integrations remain unimplemented.
+This document defines the target architecture. Milestones 1 and 2 implemented the monorepo foundation and the shared financial contracts and deterministic domain core by 2026-08-08. Product routes and screens, persistence, authentication, and external integrations remain unimplemented.
+
+Exact implemented calculation semantics are documented in [domain-rules.md](domain-rules.md).
 
 The architecture optimizes first for financial correctness, strict user isolation, reviewable imports, incremental delivery, and the ability to add Plaid, AI, mobile, and push notifications without exposing secrets to clients.
 
