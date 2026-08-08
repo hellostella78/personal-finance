@@ -9,3 +9,10 @@ allowBuilds:
 
 minimumReleaseAgeExclude:
   - tsx@4.23.11
+
+# Expo CLI 54 resolves this package at runtime but does not declare it directly.
+# Keep pnpm's isolated linker and make the missing runtime edge explicit.
+packageExtensions:
+  "@expo/cli@54.0.26":
+    dependencies:
+      metro-runtime: 0.83.3
